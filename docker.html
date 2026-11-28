@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker — AiRouterProxy</title>
+<meta name="description" content="Run AiRouterProxy in Docker (Linux containers): one-command setup scripts, docker compose quick start, config/ and data/ volumes, HTTPS on :4000 and the OpenCode/NODE_EXTRA_CA_CERTS fix.">
+<meta property="og:title" content="Docker — AiRouterProxy">
+<meta property="og:description" content="The same AiRouterProxy binary in a Linux container: script or docker compose quick start, bind-mounted config/ and data/, dashboard at /admin/ui, and the Node certificate fix.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/docker.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/docker.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="logo">AI</span>
+    <h1>AiRouter<span class="accent">Proxy</span></h1>
+    <span class="tag">local gateway</span>
+  </a>
+  <nav class="main">
+    <a href="index.html">Home</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="enterprise.html">Enterprise</a>
+    <a href="features.html">Features</a>
+    <a href="security.html">Security</a>
+    <a href="docker.html" class="active">Docker</a>
+    <a href="getting-started.html">Getting started</a>
+  </nav>
+  <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
+  <a class="btn gh" href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub&nbsp;↗</a>
+</header>
+
+<main>
+  <section class="sec hero">
+    <div class="hero-head">
+      <div class="badges">
+        <span class="badge b-blue"><span class="dot"></span><span data-version>v2.8.0</span></span>
+        <span class="badge b-teal"><span class="dot"></span>Linux container</span>
+        <span class="badge"><span class="dot"></span>HTTPS&nbsp;·&nbsp;:4000</span>
+      </div>
+      <h1 class="title">Run AIRouterProxy in Docker<br><span class="grad">(Linux containers)</span></h1>
+      <p class="sub">The same binary as the <span class="mono">AIRouterProxy</span> Windows service, in a container. Behaviour does not change: secret redaction, fail-closed inspection, routes, rate limit, the dashboard at <span class="mono" style="color:var(--cyan)">/admin/ui</span> and transport/endpoint attestation are all there. Config and runtime data live in host folders, so nothing is trapped inside the image.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="h2">Quick start (script — recommended)</h2>
+    <div class="h2-rule"></div>
+    <p style="color:var(--muted);margin-top:0">The setup scripts do the manual steps non-interactively: they create <span class="mono">config/</span> and <span class="mono">data/</span>, copy the JSON templates <b style="color:var(--text)">only if they do not exist</b> (never overwriting your edits), generate the TLS certificate with mkcert when it is installed and start the stack.</p>
+    <div class="cols">
+      <div class="wrap reveal">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800">Windows (PowerShell)</h3>
+        <div class="h2-rule"></div>
+        <div class="code"><pre><span class="cmt"># from the repo root — folders, configs, cert, up</span>
+<span class="b">.\scripts\docker-setup.ps1</span>
+
+<span class="cmt"># real keys and another host port</span>
+<span class="b">.\scripts\docker-setup.ps1</span> <span class="a">-UpstreamKey</span> <span class="g">'&lt;upstream-key&gt;'</span> <span class="a">-LocalKey</span> <span class="g">'&lt;local-key&gt;'</span> <span class="a">-HostPort</span> 5000
+
+<span class="cmt"># only prepare folders/config (export nothing, no up)</span>
+<span class="b">.\scripts\docker-setup.ps1</span> <span class="a">-SkipUp</span></pre></div>
+      </div>
+      <div class="wrap reveal">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800">Linux / macOS (bash)</h3>
+        <div class="h2-rule"></div>
+        <div class="code"><pre><span class="cmt"># once (the exec bit is lost on Windows checkouts)</span>
+<span class="b">chmod +x</span> scripts/docker-setup.sh
+
+<span class="cmt"># folders, configs, cert, up</span>
+<span class="b">./scripts/docker-setup.sh</span>
+
+<span class="cmt"># real keys and another host port</span>
+<span class="b">./scripts/docker-setup.sh</span> <span class="a">--upstream-key</span> sk-real <span class="a">--local-key</span> sk-local <span class="a">--host-port</span> 5000
+
+<span class="cmt"># only prepare folders/config</span>
+<span class="b">./scripts/docker-setup.sh</span> <span class="a">--skip-up</span></pre></div>
+      </div>
+    </div>
+    <p style="margin-top:14px;color:var(--muted);font-size:13.5px">Flags: <span class="mono">-UpstreamKey</span> / <span class="mono">-LocalKey</span> / <span class="mono">-HostPort</span> (PowerShell) and <span class="mono">--upstream-key</span> / <span class="mono">--local-key</span> / <span class="mono">--host-port</span> (bash). The scripts print the URLs with the port Compose actually resolved, the certificate warning and the stop command.</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="h2">Manual (without the script)</h2>
+    <div class="h2-rule"></div>
+    <div class="code"><pre><span class="cmt"># at the repo root (Dockerfile + docker-compose.yml live there)</span>
+<span class="b">docker compose up -d --build</span>
+
+<span class="cmt"># real keys / another host port</span>
+<span class="g">$env:AIROUTER_API_KEY</span>=<span class="g">'&lt;upstream-key&gt;'</span>; <span class="g">$env:LOCAL_PROXY_KEY</span>=<span class="g">'&lt;local-key&gt;'</span>; <span class="g">$env:HOST_PORT</span>=<span class="g">'5000'</span>; <span class="b">docker compose up -d</span></pre></div>
+    <p style="margin-top:12px;color:var(--muted)">There are no manual steps inside the container: the entrypoint</p>
+    <div class="steps" style="margin-top:10px">
+      <div class="step reveal"><div class="n"></div><div><h4>Creates the folders</h4><p><span class="mono">config/</span> and <span class="mono">data/</span> are created if they do not exist (bind mounts).</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4>Seeds <span class="mono">config/</span></h4><p><code>appsettings.json</code>, <code>routes.json</code> and <code>redaction.json</code> are copied from the image defaults — only the missing ones, never overwriting edited files.</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4>Generates a certificate</h4><p>If <code>config/proxy-cert.pem</code> + <code>config/proxy-key.pem</code> are missing, a self-signed pair is generated (the browser warns; continue).</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4>Starts with safe defaults</h4><p>Keys default to <code>dummy</code> (smoke test — upstream calls return <code>401</code>), the internal port is always <code>4000</code>, and <code>HOST_PORT</code> defaults to <code>4000</code>. The bind is only on <code>127.0.0.1</code>.</p></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="h2">Volumes and access</h2>
+    <div class="h2-rule"></div>
+    <div class="tbl-wrap reveal">
+      <table>
+        <thead><tr><th>Host folder</th><th>Container</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td><code>config/</code></td><td><code>/config</code></td><td><code>routes.json</code>, <code>redaction.json</code>, <code>appsettings.json</code> and the TLS cert (<code>proxy-cert.pem</code> + <code>proxy-key.pem</code>); the cert is auto-generated when missing</td></tr>
+          <tr><td><code>data/</code></td><td><code>/data</code></td><td>Created automatically: <code>endpoint-baseline.json</code>, <code>pins.json</code>, <code>audit.log</code>, <code>key-meta.json</code>, <code>backups/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;color:var(--muted)">Forensics detections are in memory only (ring buffer) — never written to <span class="mono">data/</span>. Then open:</p>
+    <div class="chips">
+      <span class="chip"><span class="d" style="--c:var(--blue)"></span><code>https://localhost:4000</code> proxy</span>
+      <span class="chip"><span class="d" style="--c:var(--purple)"></span><code>/admin/ui</code> dashboard (log in with the local key)</span>
+      <span class="chip"><span class="d" style="--c:var(--teal)"></span><code>docker compose logs -f</code> logs</span>
+      <span class="chip"><span class="d" style="--c:var(--amber)"></span><code>docker compose down</code> stop (config/data stay)</span>
+    </div>
+    <p style="margin-top:14px" class="note amber"><b>Windows Event Log is Windows-only.</b> In the container the proxy writes to <b style="color:var(--text)">stdout</b>: use <code>docker logs -f airouterproxy</code> (or <code>docker compose logs -f</code>). <code>GET /admin/logs</code> answers with an explanatory <code>note</code> and <code>DELETE /admin/api/v1/logs/eventlog</code> records <code>unavailable</code> in the audit instead of failing.</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="h2">OpenCode / Node: certificate trust</h2>
+    <div class="h2-rule"></div>
+    <p style="color:var(--muted);margin-top:0">OpenCode runs on Node/Bun, which <b style="color:var(--text)">does not use the system certificate store</b>. A browser (with the warning accepted) and <code>curl -k</code> work, but the Node TLS client rejects the self-signed cert. Serve a trusted mkcert certificate and point Node at the local CA:</p>
+    <div class="code" style="margin-top:10px"><pre><span class="cmt"># Windows (PowerShell) — set it in the terminal that will launch OpenCode</span>
+<span class="g">$env:NODE_EXTRA_CA_CERTS</span> = <span class="g">"$(mkcert -CAROOT)\rootCA.pem"</span>
+
+<span class="cmt"># Linux / macOS</span>
+<span class="g">export NODE_EXTRA_CA_CERTS</span>=<span class="g">"$(mkcert -CAROOT)/rootCA.pem"</span></pre></div>
+    <p style="margin-top:12px;color:var(--muted)"><b style="color:var(--text)">Reopen the terminal (and OpenCode) after setting it.</b> The variable is read when the process starts — an already-open OpenCode, and the server/daemon the TUI uses, stays without the CA.</p>
+    <div class="steps" style="margin-top:14px">
+      <div class="step reveal"><div class="n"></div><div><h4><code>DEPTH_ZERO_SELF_SIGNED_CERT</code></h4><p>A self-signed certificate is being served. Generate the pair with mkcert (the setup script does it when mkcert is installed) or place a trusted cert in <code>config/</code>, then restart the container.</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4><code>UNABLE_TO_VERIFY_LEAF_SIGNATURE</code></h4><p>The mkcert leaf is already being served but the CA (<code>rootCA.pem</code>) is missing in the running Node process: set <code>NODE_EXTRA_CA_CERTS</code> <b style="color:var(--text)">and</b> reopen OpenCode. <code>curl -s https://localhost:4000/admin/health</code> answering <code>401</code> (not a TLS error) confirms the proxy side is fine.</p></div></div>
+    </div>
+    <p style="margin-top:14px" class="note teal"><b>Never</b> use <code>NODE_TLS_REJECT_UNAUTHORIZED=0</code> as a fix — it disables TLS verification for the whole OpenCode process. Trust the mkcert CA instead.</p>
+  </section>
+
+  <section class="sec">
+    <div class="note reveal">
+      <b>Same guarantees, same files.</b> <code>routes.json</code> and <code>redaction.json</code> in <code>config/</code> are the source of truth and hot-reload (on Docker Desktop for Windows, restart the container if a change is not picked up). Keys enter only as environment variables or a local <code>.env</code> — <code>appsettings.Server.json</code> is never committed, published or copied into the image, and certificates stay on the host.
+    </div>
+    <div class="chips" style="margin-top:16px">
+      <a class="chip" href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/docker.md" target="_blank" rel="noopener" style="text-decoration:none">→ Full Docker guide (docs/docker.md) ↗</a>
+      <a class="chip" href="features.html" style="text-decoration:none">→ Features</a>
+      <a class="chip" href="security.html" style="text-decoration:none">→ Security principles</a>
+      <a class="chip" href="getting-started.html" style="text-decoration:none">→ Windows service setup</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="brand">
+      <span class="logo">AI</span>
+      <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
+    </div>
+    <div class="links">
+      <a href="docker.html">Docker</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
+    </div>
+    <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

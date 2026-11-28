@@ -9,8 +9,8 @@
 
   // Site-wide proxy version: latest GitHub release of the AiRouterProxy repo.
   // Falls back to the static text already in the page (offline, API down, no JS).
-  // "data-version" shows the tag as-is (v2.4.0); "data-version-trim" drops the
-  // leading "v" (2.4.0, matching the /admin/health JSON).
+  // "data-version" shows the tag as-is (v2.8.0); "data-version-trim" drops the
+  // leading "v" (2.8.0, matching the /admin/api/v1/status JSON).
   var verEls = document.querySelectorAll("[data-version],[data-version-trim]");
   if (verEls.length) {
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;

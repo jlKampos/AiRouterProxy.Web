@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Enterprise — AiRouterProxy</title>
-<meta name="description" content="AiRouterProxy as a central team gateway: per-employee keys, per-IP rate limits, company-wide redaction, multiple AI routes and full /admin visibility.">
+<meta name="description" content="AiRouterProxy as a central team gateway: per-employee keys, per-IP rate limits, company-wide redaction, multiple AI routes, auditable endpoint attestation and full /admin visibility.">
+<meta property="og:title" content="Enterprise — AiRouterProxy">
+<meta property="og:description" content="One central gateway for the team: per-engineer keys, per-IP limits, a shared redaction policy, provider routes and an auditable, metadata-only endpoint baseline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/enterprise.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/enterprise.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
 </head>
@@ -25,6 +31,7 @@
     <a href="enterprise.html" class="active">Enterprise</a>
     <a href="features.html">Features</a>
     <a href="security.html">Security</a>
+    <a href="docker.html">Docker</a>
     <a href="getting-started.html">Getting started</a>
   </nav>
   <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
@@ -81,6 +88,10 @@
         <h3><span class="ico">≋</span>SSE preserved</h3>
         <p>Token streaming keeps working for every client at once — each connection gets its own stream, redacted and annotated as it flows.</p>
       </div>
+      <div class="card c-cyan reveal">
+        <h3><span class="ico">⛨</span>Auditable endpoint baseline</h3>
+        <p>Transport attestation keeps a <b style="color:var(--text)">TOFU baseline</b> plus explicit pins (<code>data/endpoint-baseline.json</code>, <code>data/pins.json</code>): which endpoint answered, its SPKI/cert fingerprint and TLS posture, per route. <code>enforce: block</code> can reject drift with <b style="color:var(--text)">HTTP 526</b>; every accept/learn/clear action is audited in <code>data/audit.log</code> — all <b style="color:var(--text)">metadata only</b>, never prompts, responses or keys.</p>
+      </div>
     </div>
   </section>
 
@@ -98,9 +109,10 @@
       <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
     </div>
     <div class="links">
+      <a href="docker.html">Docker</a>
       <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
       <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
     </div>
     <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>

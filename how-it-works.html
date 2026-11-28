@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works — AiRouterProxy</title>
-<meta name="description" content="Walk through the AiRouterProxy pipeline: rate limiting, local auth, fail-closed inspection, redaction, routing and SSE streaming.">
+<meta name="description" content="Walk through the AiRouterProxy pipeline: rate limiting, local auth, fail-closed inspection, redaction, routing, TLS endpoint attestation and SSE streaming.">
+<meta property="og:title" content="How it works — AiRouterProxy">
+<meta property="og:description" content="The ordered pipeline: rate limit, local auth, route resolution, fail-closed inspection, redaction, TLS endpoint attestation and SSE streaming.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/how-it-works.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/how-it-works.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
 </head>
@@ -25,6 +31,7 @@
     <a href="enterprise.html">Enterprise</a>
     <a href="features.html">Features</a>
     <a href="security.html">Security</a>
+    <a href="docker.html">Docker</a>
     <a href="getting-started.html">Getting started</a>
   </nav>
   <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
@@ -87,6 +94,13 @@
       <div class="step reveal">
         <div class="n"></div>
         <div>
+          <h4>TLS endpoint attestation</h4>
+          <p>For routes with a <code>transport</code> policy, the endpoint that answered the TLS connection is checked before the body leaves: observed <code>IP:port</code>, SPKI and certificate SHA-256, issuer, TLS version/cipher/ALPN. Configured + learned pins, <code>expectedIps</code>, <code>tlsFloor</code> and <code>graceDays</code> decide drift; <code>enforce</code> is <code>observe</code>, <code>warn</code> (adds <code>X-AIRouterProxy-Attestation</code>) or <code>block</code> (<b style="color:var(--text)">526</b> + the same header). Optional probes refresh the baseline without waiting for traffic — metadata only, never payloads.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="n"></div>
+        <div>
           <h4>Forward + SSE streaming</h4>
           <p>The request goes out through a pooled client; <code>X-AIRouter-Redacted</code> and a single-line notice (count + categories, e.g. <code>OpenAI key × 6</code>) signal any redaction, and OpenAI / Anthropic / generic SSE is streamed back token by token.</p>
         </div>
@@ -108,8 +122,11 @@
       </table>
     </div>
     <p style="margin-top:10px" class="note teal"><b>Never masks less:</b> when two detectors overlap, the candidates are merged and the union is masked — a span that absorbed a known-format match is never exempted as base64.</p>
-    <p style="margin-top:14px" class="note teal"><b>Hot reload:</b> <code>routes.json</code> and <code>redaction.json</code> are picked up live — no service restart needed. Rate-limit settings are read at startup.</p>
-    <p style="margin-top:10px" class="note teal"><b>Precedence:</b> config files load in order — <code>appsettings.json</code>, <code>appsettings.Server.json</code>, then <code>redaction.json</code>/<code>routes.json</code>. Later files win <i>per key</i> across both. In practice: tune redaction in <code>redaction.json</code> and it beats any <code>appsettings.json</code> default for the same key.</p>
+    <div class="note amber reveal" style="margin-top:14px">
+      <b>What attestation cannot see.</b> The baseline is <b style="color:var(--text)">TOFU</b> — whatever answered first is what gets trusted; <b style="color:var(--text)">certificate/CDN rotation</b> looks like drift (multi-pin, <code>graceDays</code> and an explicit <code>accept</code> absorb it); and <b style="color:var(--text)">re-forwarding that happens after TLS termination</b>, inside the provider, is invisible — the transport sees a perfectly valid endpoint, not where the prompt went next. It pins endpoint identity; it is not packet-path tracing.
+    </div>
+    <p style="margin-top:14px" class="note teal"><b>Hot reload:</b> <code>routes.json</code>, <code>redaction.json</code> and the key sections of <code>appsettings.Server.json</code> (<code>LocalKey</code>/<code>LocalKeys</code>/<code>RouteKeys</code>) are picked up live — no service restart needed. Host/port and the TLS certificates are read at startup.</p>
+    <p style="margin-top:10px" class="note teal"><b>Precedence:</b> config files load in order — <code>appsettings.json</code>, <code>appsettings.{Env}.json</code>, <code>appsettings.Server.json</code>, then <code>redaction.json</code>/<code>routes.json</code>. Later files win <i>per key</i> across both. In practice: tune redaction in <code>redaction.json</code> and it beats any <code>appsettings.json</code> default for the same key.</p>
   </section>
 
   <section class="sec">
@@ -130,9 +147,10 @@
       <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
     </div>
     <div class="links">
+      <a href="docker.html">Docker</a>
       <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
       <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
     </div>
     <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>

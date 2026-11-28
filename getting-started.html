@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Getting started — AiRouterProxy</title>
-<meta name="description" content="Install and run AiRouterProxy: publish self-contained win-x64, deploy with the interactive menu (proxy-menu.ps1) or deploy-update.ps1, configure routes and redaction, verify via /admin/health.">
+<meta name="description" content="Install and run AiRouterProxy: keys and appsettings.Server.json, a trusted mkcert certificate, publish self-contained win-x64 or run the container, deploy with proxy-menu.ps1, then verify via /admin/api/v1/status.">
+<meta property="og:title" content="Getting started — AiRouterProxy">
+<meta property="og:description" content="From zero to a running gateway: keys, mkcert certificate, self-contained publish or Docker, deploy, dashboard login and verification via /admin/api/v1/status.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/getting-started.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/getting-started.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
 </head>
@@ -25,6 +31,7 @@
     <a href="enterprise.html">Enterprise</a>
     <a href="features.html">Features</a>
     <a href="security.html">Security</a>
+    <a href="docker.html">Docker</a>
     <a href="getting-started.html" class="active">Getting started</a>
   </nav>
   <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
@@ -35,11 +42,39 @@
   <section class="sec">
     <h1 class="title" style="font-size:clamp(30px,5vw,44px)">Up and running in minutes</h1>
     <div class="h2-rule"></div>
-    <p class="sub">AiRouterProxy is a .NET 10 service. Build it self-contained, deploy the folder, point your agents at <span class="mono" style="color:var(--cyan)">https://localhost:4000</span>.</p>
+    <p class="sub">AiRouterProxy is a .NET 10 service. Build it self-contained and deploy the folder, or run the same binary in a Linux container (<a href="docker.html" style="color:var(--cyan)">Docker quick start</a>). Either way your agents point at <span class="mono" style="color:var(--cyan)">https://localhost:4000</span>.</p>
   </section>
 
   <section class="sec">
     <div class="steps">
+      <div class="step reveal">
+        <div class="n"></div>
+        <div>
+          <h4>Keys — <span style="font-family:var(--mono);font-size:13px">appsettings.Server.json</span></h4>
+          <p>Copy the template <span class="mono" style="color:var(--cyan)">src/AiRouterProxy/Config/appsettings.Server.example.json</span> to <span class="mono" style="color:var(--cyan)">src/AiRouterProxy/appsettings.Server.json</span> — it lives only on the target machine, never in the repo — and fill <span class="mono" style="color:var(--cyan)">Proxy:Keys:UpstreamKey</span> plus <span class="mono" style="color:var(--cyan)">Proxy:Keys:LocalKey</span>. Generate/rotate the local key with the script:</p>
+          <div class="code" style="margin-top:10px"><pre><span class="cmt"># generate a key and print it (use it as LocalKey; add extra ones to Proxy:Keys:LocalKeys)</span>
+<span class="b">powershell -ExecutionPolicy Bypass -File .\scripts\genApiKey.ps1</span> <span class="a">-Print</span>
+
+<span class="cmt"># rotate the primary key straight into the deployed appsettings.Server.json</span>
+<span class="b">powershell -ExecutionPolicy Bypass -File .\scripts\genApiKey.ps1</span> <span class="a">-Write</span>
+
+<span class="cmt"># or keep the file values empty and use environment variables</span>
+<span class="g">$env:AIROUTER_API_KEY</span> = <span class="g">"&lt;upstream-key&gt;"</span>
+<span class="g">$env:LOCAL_PROXY_KEY</span> = <span class="g">"&lt;local-key&gt;"</span></pre></div>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="n"></div>
+        <div>
+          <h4>Certificate — mkcert</h4>
+          <p>The proxy only speaks HTTPS. Generate a locally-trusted pair with mkcert and place <span class="mono" style="color:var(--cyan)">proxy-cert.pem</span> + <span class="mono" style="color:var(--cyan)">proxy-key.pem</span> in <span class="mono" style="color:var(--cyan)">src/AiRouterProxy/</span> (copied to the output <span class="mono" style="color:var(--cyan)">config\</span> folder); clients trust the mkcert CA.</p>
+          <div class="code" style="margin-top:10px"><pre><span class="cmt"># install the local CA once (trusted in the browser and the OS store)</span>
+<span class="b">mkcert -install</span>
+
+<span class="cmt"># cert for localhost (+ your machine name / LAN IP if clients use them)</span>
+<span class="b">mkcert</span> <span class="a">-cert-file</span> proxy-cert.pem <span class="a">-key-file</span> proxy-key.pem localhost 127.0.0.1 ::1</pre></div>
+        </div>
+      </div>
       <div class="step reveal">
         <div class="n"></div>
         <div>
@@ -52,21 +87,33 @@
       <div class="step reveal">
         <div class="n"></div>
         <div>
-          <h4>Deploy (Windows Service)</h4>
+          <h4>Deploy (Windows service or Linux container)</h4>
           <p>The quickest way is the <b style="color:var(--text)">interactive menu</b> — build, deploy, verify, keys and the event log in one tool (options 1/3/8 self-elevate via UAC):</p>
           <div class="code" style="margin-top:10px"><pre><span class="b">powershell -ExecutionPolicy Bypass -File .\scripts\proxy-menu.ps1</span></pre></div>
           <p style="margin-top:8px">Pick <b style="color:var(--text)">1</b> (build + deploy + verify) or <b style="color:var(--text)">3</b> (deploy only) — the engine stops the service, copies the build, preserves your config/certs and starts it again. The same call directly (elevation once):</p>
           <div class="code" style="margin-top:10px"><pre><span class="b">powershell -ExecutionPolicy Bypass -File .\scripts\deploy-update.ps1</span> <span class="a">-DeployDir</span> "C:\Services\AiRouterProxy"</pre></div>
           <p style="margin-top:8px"><b style="color:var(--text)">First install is automatic:</b> when the service is not registered yet, the deploy registers it itself (auto-start, LocalSystem) — no manual <code>sc.exe</code> steps. Use <span class="mono" style="color:var(--cyan)">-DeployDir</span> / <span class="mono" style="color:var(--cyan)">-ServiceName</span> to install a sandbox next to production.</p>
           <p style="margin-top:8px">Config lives in a <span class="mono" style="color:var(--cyan)">config\</span> subfolder next to the exe (<code>appsettings.json</code>, <code>routes.json</code>, <code>redaction.json</code>, TLS certs).</p>
+          <p style="margin-top:8px"><b style="color:var(--text)">Linux instead of a Windows service?</b> The same binary runs as a container — see <a href="docker.html" style="color:var(--cyan)">Docker (Linux containers)</a> for the one-command <code>docker compose up</code> path.</p>
         </div>
       </div>
       <div class="step reveal">
         <div class="n"></div>
         <div>
           <h4>Verify with your local key</h4>
-          <div class="code" style="margin-top:10px"><pre><span class="g">$</span> curl -k https://localhost:4000/admin/health <span class="a">-H</span> "Authorization: Bearer <span class="c">&lt;LocalKey&gt;</span>"
-<span class="cmt"># {"status":"ok","version":"<span data-version-trim>2.7.0</span>","uptimeSec":…}</span></pre></div>
+          <div class="code" style="margin-top:10px"><pre><span class="g">$</span> curl.exe <span class="a">--ssl-no-revoke</span> https://localhost:4000/admin/api/v1/status <span class="a">-H</span> "Authorization: Bearer <span class="c">&lt;LocalKey&gt;</span>"
+<span class="cmt"># {"status":"ok","version":"<span data-version-trim>2.8.0</span>","routes":3,"redactionEnabled":true,…}
+
+# legacy endpoint — same status, still supported</span>
+<span class="g">$</span> curl.exe <span class="a">--ssl-no-revoke</span> https://localhost:4000/admin/health <span class="a">-H</span> "Authorization: Bearer <span class="c">&lt;LocalKey&gt;</span>"
+<span class="cmt"># {"status":"ok","version":"2.8.0","uptimeSec":…}</span></pre></div>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="n"></div>
+        <div>
+          <h4>Open the dashboard</h4>
+          <p>Browse to <span class="mono" style="color:var(--cyan)">https://localhost:4000/admin/ui</span> and log in with the <b style="color:var(--text)">primary</b> local key (extra keys in <code>LocalKeys</code> never get admin). The dashboard covers Routes &amp; Keys, Activity, Security, Settings and Attestation — all writes land in the JSON files the proxy hot-reloads.</p>
         </div>
       </div>
       <div class="step reveal">
@@ -79,6 +126,7 @@
 
 <span class="cmt"># or route to OpenRouter on demand</span>
 <span class="p">base_url</span> = <span class="g">"https://localhost:4000/openrouter/v1"</span></pre></div>
+          <p style="margin-top:8px">Ready-made OpenCode configs — including the <code>/anthropic</code> route — ship in <span class="mono" style="color:var(--cyan)">opencode_configs/</span>; copy one and restart OpenCode.</p>
         </div>
       </div>
     </div>
@@ -89,23 +137,33 @@
       <div class="wrap reveal">
         <h2 class="h2">Config in one place</h2>
         <div class="h2-rule"></div>
-        <div class="code"><pre><span class="cmt"># routes.json  (hot-reload)</span>
-{ <span class="p">"Routes"</span>: [
-  { <span class="p">"Prefix"</span>: <span class="g">""</span>,
-    <span class="p">"BaseUrl"</span>: <span class="g">"https://api.airouter.ch"</span>,
-    <span class="p">"KeyRef"</span>: <span class="g">""</span> },
-  { <span class="p">"Prefix"</span>: <span class="g">"/openrouter"</span>,
-    <span class="p">"BaseUrl"</span>: <span class="g">"https://openrouter.ai/api"</span>,
-    <span class="p">"KeyRef"</span>: <span class="g">"OPENROUTER"</span> },
-  { <span class="p">"Prefix"</span>: <span class="g">"/anthropic"</span>,
-    <span class="p">"BaseUrl"</span>: <span class="g">"https://api.anthropic.com"</span>,
-    <span class="p">"KeyRef"</span>: <span class="g">"ANTHROPIC"</span>,
-    <span class="p">"Headers"</span>: { <span class="p">"anthropic-version"</span>: <span class="g">"2023-06-01"</span> } }
-]}
+        <div class="code"><pre><span class="cmt"># routes.json  (hot-reload) — real schema: lowercase keys under "Proxy"</span>
+{ <span class="p">"Proxy"</span>: { <span class="p">"Routes"</span>: [
+  { <span class="p">"name"</span>: <span class="g">"airouter"</span>,
+    <span class="p">"prefix"</span>: <span class="g">""</span>,
+    <span class="p">"upstream"</span>: <span class="g">"https://api.airouter.ch"</span>,
+    <span class="p">"keyRef"</span>: <span class="g">""</span>,
+    <span class="p">"allowedPaths"</span>: [<span class="g">"/v1/models"</span>, <span class="g">"/v1/chat/completions"</span>, <span class="g">"/v1/embeddings"</span>],
+    <span class="p">"requestTimeoutMs"</span>: <span class="b">300000</span> },
+  { <span class="p">"name"</span>: <span class="g">"openrouter"</span>,
+    <span class="p">"prefix"</span>: <span class="g">"/openrouter"</span>,
+    <span class="p">"upstream"</span>: <span class="g">"https://openrouter.ai/api"</span>,
+    <span class="p">"keyRef"</span>: <span class="g">"OPENROUTER"</span>,
+    <span class="p">"allowedPaths"</span>: [<span class="g">"/v1/*"</span>],
+    <span class="p">"requestTimeoutMs"</span>: <span class="b">300000</span> },
+  { <span class="p">"name"</span>: <span class="g">"anthropic"</span>,
+    <span class="p">"prefix"</span>: <span class="g">"/anthropic"</span>,
+    <span class="p">"upstream"</span>: <span class="g">"https://api.anthropic.com"</span>,
+    <span class="p">"keyRef"</span>: <span class="g">"ANTHROPIC"</span>,
+    <span class="p">"allowedPaths"</span>: [<span class="g">"/v1/*"</span>],
+    <span class="p">"requestTimeoutMs"</span>: <span class="b">300000</span>,
+    <span class="p">"maxBodySize"</span>: <span class="b">134217728</span>,
+    <span class="p">"headers"</span>: { <span class="p">"anthropic-version"</span>: <span class="g">"2023-06-01"</span> } }
+] } }
 
-<span class="cmt"># redaction.json  (hot-reload) — disable the noisy
-# layer, never the known-format one</span>
-{ <span class="p">"detect"</span>: { <span class="p">"byLongStrings"</span>: <span class="b">false</span> } }</pre></div>
+<span class="cmt"># redaction.json  (hot-reload) — quiet the long-string layer only;
+# known formats (sk-, ghp_, AIza, JWT, Bearer, PEM) are always masked</span>
+{ <span class="p">"Proxy"</span>: { <span class="p">"Redaction"</span>: { <span class="p">"detect"</span>: { <span class="p">"byLongStrings"</span>: <span class="b">false</span> } } } }</pre></div>
       </div>
       <div class="wrap reveal">
         <h2 class="h2">Quality gates</h2>
@@ -113,11 +171,11 @@
         <div class="steps" style="display:grid;gap:10px">
           <div class="step" style="padding:12px 16px"><div>
             <h4>Unit harness (offline)</h4>
-            <p><span class="mono" style="color:var(--teal)">dotnet run --project tests/Unit/RedactorTests.csproj -c Release</span> → <b style="color:var(--text)">383 PASS / 0 FAIL</b></p>
+            <p><span class="mono" style="color:var(--teal)">dotnet run --project tests/Unit/RedactorTests.csproj -c Release</span> → <b style="color:var(--text)">551 PASS / 0 FAIL</b></p>
           </div></div>
           <div class="step" style="padding:12px 16px"><div>
-            <h4>Dashboard harness (offline)</h4>
-            <p><span class="mono" style="color:var(--teal)">dotnet run --project tests/Dashboard.Tests/DashboardTests.csproj -c Release</span> → <b style="color:var(--text)">331 PASS / 0 FAIL</b></p>
+            <h4>Dashboard harness (offline, 403 dashboard checks)</h4>
+            <p><span class="mono" style="color:var(--teal)">dotnet run --project tests/Dashboard.Tests/DashboardTests.csproj -c Release</span> → <b style="color:var(--text)">403 PASS / 0 FAIL</b></p>
           </div></div>
           <div class="step" style="padding:12px 16px"><div>
             <h4>Integration (black box, real proxy + AI Router)</h4>
@@ -143,8 +201,9 @@
 
   <section class="sec">
     <div class="chips">
-      <a class="btn primary" href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Full README&nbsp;↗</a>
-      <a class="btn" href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases&nbsp;↗</a>
+      <a class="btn primary" href="docker.html">Docker quick start</a>
+      <a class="btn" href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/configuration.md" target="_blank" rel="noopener">Configuration reference&nbsp;↗</a>
+      <a class="btn" href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases&nbsp;↗</a>
     </div>
   </section>
 </main>
@@ -156,9 +215,10 @@
       <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
     </div>
     <div class="links">
+      <a href="docker.html">Docker</a>
       <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
       <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
     </div>
     <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>

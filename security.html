@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security — AiRouterProxy</title>
-<meta name="description" content="AiRouterProxy security principles: secrets never logged or returned, fixed masks, key hashes only, admin that never leaks, image payload immunity.">
+<meta name="description" content="AiRouterProxy security principles: secrets never logged or returned, fixed masks, key hashes only, admin that never leaks, image payload immunity and TLS endpoint pinning (HTTP 526).">
+<meta property="og:title" content="Security — AiRouterProxy">
+<meta property="og:description" content="Keys never logged, fixed masks, fail-closed inspection, an admin surface that never leaks — plus TLS identity pinning with HTTP 526 on drift.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/security.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/security.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
 </head>
@@ -25,6 +31,7 @@
     <a href="enterprise.html">Enterprise</a>
     <a href="features.html">Features</a>
     <a href="security.html" class="active">Security</a>
+    <a href="docker.html">Docker</a>
     <a href="getting-started.html">Getting started</a>
   </nav>
   <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
@@ -73,6 +80,10 @@
         <h3><span class="ico">⚿</span>TLS for local traffic</h3>
         <p>HTTPS on <code>:4000</code> even locally, via a PKCS12 round-trip that keeps Schannel happy. Integration tests pin against the self-signed cert deliberately.</p>
       </div>
+      <div class="card c-purple reveal">
+        <h3><span class="ico">⛨</span>TLS identity pinning / HTTP 526</h3>
+        <p>Per route, the proxy records the endpoint that terminated TLS — observed IP:port, SPKI fingerprint, cert SHA-256, issuer and TLS parameters — and pins it (configured + learned). Drift past <code>graceDays</code> is <code>observe</code>d, tagged with <code>X-AIRouterProxy-Attestation</code> or rejected with <b style="color:var(--text)">HTTP 526</b>. Metadata only: no payload, no key, no path tracing.</p>
+      </div>
     </div>
   </section>
 
@@ -83,13 +94,19 @@
       <table>
         <thead><tr><th>Endpoint</th><th>Purpose</th><th>Protection</th></tr></thead>
         <tbody>
-          <tr><td><code>GET /admin/health</code></td><td>status, version, uptime</td><td>Bearer + rate limited</td></tr>
+          <tr><td><code>GET /admin/api/v1/status</code></td><td>status, version, routes, redaction state</td><td>Bearer + rate limited</td></tr>
+          <tr><td><code>GET /admin/health</code></td><td>legacy status, version, uptime</td><td>Bearer + rate limited</td></tr>
           <tr><td><code>GET /admin/endpoints</code></td><td>routes, upstreams, redaction state</td><td>values always masked</td></tr>
           <tr><td><code>GET /admin/activity</code></td><td>request log (redacted counts)</td><td>never verbose content</td></tr>
           <tr><td><code>GET /admin/refusals</code></td><td>auth refusals only</td><td>hashes, no keys</td></tr>
           <tr><td><code>GET/DELETE /admin/logs</code></td><td>event log access</td><td>Bearer only</td></tr>
           <tr><td><code>GET/PUT /admin/api/v1/security</code></td><td>redaction, inspection and forensics settings</td><td>Bearer + validated write to <code>redaction.json</code></td></tr>
           <tr><td><code>GET/DELETE /admin/api/v1/detections</code></td><td>detection forensics (metadata only)</td><td>path/layer/kind/length/fingerprint — never the value</td></tr>
+          <tr><td><code>GET /admin/api/v1/attestation/endpoints</code></td><td>per-route baseline, drift and policy</td><td>metadata only (IP, SPKI, cert, TLS)</td></tr>
+          <tr><td><code>POST /admin/api/v1/attestation/{routeName}/accept</code></td><td>pin the latest observed endpoint (SPKI)</td><td>Bearer + audited</td></tr>
+          <tr><td><code>POST /admin/api/v1/attestation/{routeName}/learn</code></td><td>probe the upstream now and record it</td><td>Bearer + audited</td></tr>
+          <tr><td><code>DELETE /admin/api/v1/attestation/pins</code></td><td>clear learned pins (<code>?routeName=</code> optional)</td><td>Bearer + audited</td></tr>
+          <tr><td><code>DELETE /admin/api/v1/attestation/drift</code></td><td>clear the in-memory drift feed</td><td>Bearer + audited</td></tr>
         </tbody>
       </table>
     </div>
@@ -109,9 +126,10 @@
       <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
     </div>
     <div class="links">
+      <a href="docker.html">Docker</a>
       <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
       <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
     </div>
     <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>

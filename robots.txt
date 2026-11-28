@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jlKampos.github.io/AiRouterProxy.Web/sitemap.xml

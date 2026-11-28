@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features — AiRouterProxy</title>
-<meta name="description" content="All AiRouterProxy features: multi-vendor redaction, fail-closed inspection, multi-key auth, rate limiting, multi-upstream routing, SSE streaming, admin surface and hot-reload config.">
+<meta name="description" content="All AiRouterProxy features: multi-vendor redaction, fail-closed inspection, multi-key auth, rate limiting, multi-upstream routing, SSE streaming, transport/endpoint attestation, admin surface and hot-reload config.">
+<meta property="og:title" content="Features — AiRouterProxy">
+<meta property="og:description" content="Multi-vendor redaction, fail-closed inspection, multi-key auth, rate limiting, routing, SSE, detection forensics and TLS endpoint attestation in one local gateway.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jlKampos.github.io/AiRouterProxy.Web/features.html">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://jlKampos.github.io/AiRouterProxy.Web/features.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234ea1ff'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%2306070b'>AI</text></svg>">
 </head>
@@ -25,6 +31,7 @@
     <a href="enterprise.html">Enterprise</a>
     <a href="features.html" class="active">Features</a>
     <a href="security.html">Security</a>
+    <a href="docker.html">Docker</a>
     <a href="getting-started.html">Getting started</a>
   </nav>
   <a class="btn" href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
@@ -35,14 +42,14 @@
   <section class="sec">
     <h1 class="title" style="font-size:clamp(30px,5vw,44px)">Everything in the box</h1>
     <div class="h2-rule"></div>
-    <p class="sub">A complete local gateway. No databases, no separate service to host - the admin dashboard is embedded in the same Windows service, with hot-reloadable config.</p>
+    <p class="sub">A complete local gateway. No databases, no separate service to host - the admin dashboard is embedded in the same Windows service <b style="color:var(--text)">or served by the Linux container</b>, with hot-reloadable config.</p>
   </section>
 
   <section class="sec">
     <div class="grid g3">
       <div class="card c-blue reveal">
         <h3><span class="ico">✧</span>Multi-vendor redaction</h3>
-        <p>Formats validated against the canonical gitleaks rules: OpenAI <code>sk-…</code>, Anthropic, GitHub <code>ghp_/github_pat_</code>, AWS (real base32 keys), Google <code>AIza/ya29.</code>, GitLab, DigitalOcean, Hugging Face, Replicate, PyPI, Docker Hub, Discord, Twilio, SendGrid, Mailgun, Shopify, Azure, DB URLs…</p>
+        <p>Formats validated against the canonical gitleaks rules: OpenAI <code>sk-…</code>, Anthropic, GitHub <code>ghp_/github_pat_</code>, AWS (real base32 keys), Google <code>AIza/ya29.</code>, GitLab, DigitalOcean, Hugging Face, Replicate, PyPI, npm, Docker Hub, Slack <code>xox*</code>, Discord, Twilio, SendGrid, Mailgun, Shopify, Azure, Stripe, DB URLs and more — 26+ formats in one pass.</p>
       </div>
       <div class="card c-blue reveal">
         <h3><span class="ico">◈</span>Fixed mask</h3>
@@ -70,7 +77,7 @@
       </div>
       <div class="card c-teal reveal">
         <h3><span class="ico">☰</span>Admin surface</h3>
-        <p>A self-hosted dashboard at <code>/admin/ui</code> (Routes &amp; Keys, Activity, Security, Settings) plus an admin REST API v1 (<code>/admin/api/v1/*</code>) - keys are write-only: fingerprints, never values. Legacy <code>/admin/*</code> endpoints stay. Security also carries <b style="color:var(--text)">detection forensics</b>: metadata-only triage (JSON paths, layers, short fingerprints — never the value), exposed as <code>GET/DELETE /admin/api/v1/detections</code>.</p>
+        <p>A self-hosted dashboard at <code>/admin/ui</code> (Routes &amp; Keys, Activity, Security, Settings, Attestation) plus an admin REST API v1 (<code>/admin/api/v1/*</code>) - keys are write-only: fingerprints, never values. Legacy <code>/admin/*</code> endpoints stay. Security also carries <b style="color:var(--text)">detection forensics</b>: metadata-only triage (JSON paths, layers, short fingerprints — never the value), exposed as <code>GET/DELETE /admin/api/v1/detections</code>.</p>
       </div>
       <div class="card c-teal reveal">
         <h3><span class="ico">◈</span>Detection forensics</h3>
@@ -79,6 +86,10 @@
       <div class="card c-purple reveal">
         <h3><span class="ico">↻</span>Hot-reload config</h3>
         <p><code>routes.json</code> + <code>redaction.json</code> live in <code>config\</code> and reload without restarting the service.</p>
+      </div>
+      <div class="card c-cyan reveal">
+        <h3><span class="ico">⛨</span>Transport &amp; endpoint attestation</h3>
+        <p>Per-route TLS identity pinning: <b style="color:var(--text)">SPKI and certificate fingerprints</b>, the observed IP:port, cert issuer, TLS version/cipher/ALPN, plus <code>tlsFloor</code> and <code>expectedIps</code>. Learned pins are kept in <code>data/pins.json</code>; <code>graceDays</code> tolerates a new-but-valid endpoint before it counts as drift. <code>enforce</code> runs as <code>observe</code> | <code>warn</code> | <code>block</code> — <code>warn</code> tags the response with <code>X-AIRouterProxy-Attestation: route:severity</code>, <code>block</code> rejects with <b style="color:var(--text)">526</b> and the same header. Optional <code>probeHours</code> probes (plain TCP+TLS, no request) refresh the baseline without waiting for traffic. Metadata only — never payloads or keys.</p>
       </div>
     </div>
   </section>
@@ -121,9 +132,10 @@
       <span>AiRouter<span style="color:var(--blue)">Proxy</span></span>
     </div>
     <div class="links">
+      <a href="docker.html">Docker</a>
       <a href="https://github.com/jlKampos/AiRouterProxy" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/README.md" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/overview.md" target="_blank" rel="noopener">Docs</a>
       <a href="https://buymeacoffee.com/jlkampos" target="_blank" rel="noopener">Support the project&nbsp;☕</a>
     </div>
     <div class="copy">© <span data-year>2025</span> jlKampos · <b>AiRouterProxy</b></div>
