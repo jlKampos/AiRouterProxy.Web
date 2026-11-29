@@ -127,6 +127,54 @@
   </section>
 
   <section class="sec">
+    <h2 class="h2">Keys</h2>
+    <div class="h2-rule"></div>
+    <p style="color:var(--muted);margin-top:0">As in the safe-defaults step above, the keys default to <code>dummy</code> so the first start never fails on interpolation and doubles as a smoke test: health, dashboard and attestation work, while upstream calls return <code>401</code> until you set real keys. The dummy local key (<code>dummy</code>) is also the one you use for the dashboard login.</p>
+
+    <div class="note amber reveal" style="margin-top:12px">
+      <b>Important:</b> on a fresh <code>config/</code> there is <b style="color:var(--text)">no <code>appsettings.Server.json</code></b> — the <code>dummy</code> defaults come from Compose's <span class="mono">${VAR:-dummy}</span>, <b style="color:var(--text)">not</b> from a file, and the entrypoint does not create one. The dashboard and <code>/admin/*</code> keep accepting <code>dummy</code> until you change the key (set real values below, or rotate with <code>genApiKey.ps1 -Write</code>). The file is only created when the dashboard saves something in <b style="color:var(--text)">Routes &amp; Keys</b>, which writes it into <code>config/</code>.
+    </div>
+
+    <h3 style="margin:20px 0 8px;font-size:17px;font-weight:800">Changing the keys on an existing container</h3>
+    <p style="color:var(--muted);margin-top:0">Put a <span class="mono">.env</span> next to <span class="mono">docker-compose.yml</span> (not versioned — it is in <span class="mono">.gitignore</span> and <span class="mono">.dockerignore</span>):</p>
+    <div class="code" style="margin-top:10px"><pre><span class="g">AIROUTER_API_KEY</span>=<span class="g">&lt;upstream-key&gt;</span>
+<span class="g">LOCAL_PROXY_KEY</span>=<span class="g">&lt;local-key&gt;</span>
+<span class="g">HOST_PORT</span>=4000</pre></div>
+    <p style="margin-top:12px;color:var(--muted)">Compose reads the file when it renders the stack, so it only applies to the <b style="color:var(--text)">next</b> <code>docker compose up -d</code>, which recreates the container with the new values — an edit in <code>.env</code> while the container is running has no effect until then:</p>
+    <div class="code" style="margin-top:10px"><pre><span class="b">docker compose up -d</span>   <span class="cmt"># recreates the container so the new env values are used</span></pre></div>
+    <p style="margin-top:12px;color:var(--muted)">Verify from the <b style="color:var(--text)">host</b> which key the running proxy actually accepts (the local key) — the port is published on <span class="mono">127.0.0.1</span>; <code>curl</code> is not guaranteed inside the image (the Dockerfile only installs <code>openssl</code> and <code>gosu</code>), so run the check from the host:</p>
+    <div class="code" style="margin-top:10px"><pre>curl -sk https://localhost:4000/admin/health -H "Authorization: Bearer &lt;key&gt;"</pre></div>
+    <p style="margin-top:12px;color:var(--muted)">Use <span class="mono">localhost:&lt;HOST_PORT&gt;</span> if you configured a different <code>HOST_PORT</code>. <code>200</code> means the new value is active; <code>401</code> means the container still runs the old key — run <code>docker compose up -d</code> again (or <code>docker compose restart</code> on Docker Desktop for Windows, which sometimes keeps the old container) and, if it still answers <code>401</code>, <code>docker compose up -d --force-recreate</code>.</p>
+
+    <h3 style="margin:20px 0 8px;font-size:17px;font-weight:800">Can I change the local key from the dashboard?</h3>
+    <div class="tbl-wrap reveal">
+      <table>
+        <thead><tr><th>Key</th><th>Value editable in the dashboard?</th><th>How to change</th></tr></thead>
+        <tbody>
+          <tr><td><b style="color:var(--text)">Primary local key</b> (dashboard login, <code>/admin/*</code>)</td><td><b style="color:var(--text)">No</b> — the UI is write-only on values: it only shows hashes and edits labels/metadata</td><td><a href="#rotate">Rotate with <code>genApiKey.ps1</code></a> or set it in <code>.env</code> / the mounted <code>appsettings.Server.json</code></td></tr>
+          <tr><td><b style="color:var(--text)">Extra keys</b> (<code>Proxy:Keys:LocalKeys</code>, <code>/v1/*</code> only, no <code>/admin/*</code>)</td><td><b style="color:var(--text)">Yes</b> — add/remove in Routes &amp; Keys</td><td>Dashboard (written to <code>config/</code>, hot reload)</td></tr>
+          <tr><td><b style="color:var(--text)">Upstream key</b> (<code>AIROUTER_API_KEY</code> / <code>Proxy:Keys:UpstreamKey</code>)</td><td><b style="color:var(--text)">Yes</b> — Routes &amp; Keys → “Global upstream key” → <b style="color:var(--text)">Set</b></td><td>Dashboard (written to <code>config/</code>, hot reload)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;color:var(--muted)">The primary local key has no value-editing UI at all: it is changed outside the dashboard, on the file or environment the proxy reads.</p>
+
+    <h3 id="rotate" style="margin:20px 0 8px;font-size:17px;font-weight:800">Rotating the primary key (<span class="mono">genApiKey.ps1</span>)</h3>
+    <p style="color:var(--muted);margin-top:0"><span class="mono">scripts/genApiKey.ps1 -Write</span> rotates the primary local key on a given installation: it backs up the target <code>appsettings.Server.json</code> to <code>.bak</code>, writes the new <span class="mono">Proxy:Keys:LocalKey</span>, saves <span class="mono">LOCAL_KEY.txt</span> next to it for the client and immediately tests <span class="mono">https://localhost:4000/v1/models</span> with the new key. For Docker, point it at the repo <code>config/</code> folder — the one mounted at <code>/config</code>:</p>
+    <div class="code" style="margin-top:10px"><pre><span class="b">powershell</span> <span class="a">-ExecutionPolicy Bypass</span> <span class="a">-File</span> .\scripts\genApiKey.ps1 -Write -DeployDir <span class="g">C:\path\to\repo\config</span></pre></div>
+    <div class="note amber reveal" style="margin-top:12px">
+      <b>Prerequisite:</b> <code>-Write</code> requires <code>appsettings.Server.json</code> to <b style="color:var(--text)">already exist</b> in the target folder. The entrypoint does <b style="color:var(--text)">not</b> seed that file — it only seeds <code>appsettings.json</code>, <code>routes.json</code> and <code>redaction.json</code> — so on a fresh <code>config/</code> the script exits with <code>ERROR: could not find ...\config\appsettings.Server.json</code> before writing anything. Create the file first: save any setting from the dashboard (Routes &amp; Keys), which writes <code>config/appsettings.Server.json</code>, or copy the safe example template (<span class="mono">appsettings.Server.example.json</span>) into <code>config/</code> and edit it.
+    </div>
+    <p style="margin-top:14px;color:var(--muted)">Why that works:</p>
+    <div class="steps" style="margin-top:8px">
+      <div class="step reveal"><div class="n"></div><div><h4>The mounted file wins over the env</h4><p>The script writes <code>config/appsettings.Server.json</code> <b style="color:var(--text)">on the host</b> — the file mounted at <code>/config</code> wins over the env vars: <code>Program.cs</code> (<code>LoadProxyOptions</code>) only falls back to <code>AIROUTER_API_KEY</code> / <code>LOCAL_PROXY_KEY</code> when the config value is empty, so a value written by the script takes effect even when the same key is also set in <code>.env</code>.</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4>No restart needed</h4><p><code>appsettings.Server.json</code> is loaded with <code>reloadOnChange: true</code> (the same file the dashboard edits), so the new key is activated <b style="color:var(--text)">without a restart</b>. The script finishes by calling <code>/v1/models</code> expecting <code>200</code>; if it reports <code>401</code>, restart the container (<code>docker compose restart</code>).</p></div></div>
+      <div class="step reveal"><div class="n"></div><div><h4>The key is never printed</h4><p>The script only reports the length (46, <code>sk-</code> format) and the SHA-256 hash; the actual value goes to the <code>LOCAL_KEY.txt</code> created next to the config. It does <b style="color:var(--text)">not</b> touch <code>.env</code> or any environment variable — it only edits the file in the folder you gave it.</p></div></div>
+    </div>
+    <p style="margin-top:12px;color:var(--muted)"><b style="color:var(--text)">Self-signed caveat:</b> the script's test call does not pass <code>-k</code>, so against the entrypoint's self-signed certificate it may print <code>000</code> (TLS failure) — that is not a key problem. Verify with the <code>curl -sk</code> health check above; a <code>200</code> with <code>-k</code> confirms the rotation.</p>
+  </section>
+
+  <section class="sec">
     <h2 class="h2">OpenCode / Node: certificate trust</h2>
     <div class="h2-rule"></div>
     <p style="color:var(--muted);margin-top:0">OpenCode runs on Node/Bun, which <b style="color:var(--text)">does not use the system certificate store</b>. A browser (with the warning accepted) and <code>curl -k</code> work, but the Node TLS client rejects the self-signed cert. Serve a trusted mkcert certificate and point Node at the local CA:</p>
@@ -145,7 +193,7 @@
 
   <section class="sec">
     <div class="note reveal">
-      <b>Same guarantees, same files.</b> <code>routes.json</code> and <code>redaction.json</code> in <code>config/</code> are the source of truth and hot-reload (on Docker Desktop for Windows, restart the container if a change is not picked up). Keys enter only as environment variables or a local <code>.env</code> — <code>appsettings.Server.json</code> is never committed, published or copied into the image, and certificates stay on the host.
+      <b>Same guarantees, same files.</b> <code>routes.json</code>, <code>redaction.json</code> and the key sections of <code>appsettings.Server.json</code> in <code>config/</code> are the source of truth and hot-reload (on Docker Desktop for Windows, restart the container if a change is not picked up); <code>appsettings.json</code> and the certificates require a restart. Key values never enter the image: they arrive as environment variables, a local <code>.env</code>, or the host-mounted <code>appsettings.Server.json</code> — it is never committed, published or copied into the image, and certificates stay on the host.
     </div>
     <div class="chips" style="margin-top:16px">
       <a class="chip" href="https://github.com/jlKampos/AiRouterProxy/blob/main/docs/docker.md" target="_blank" rel="noopener" style="text-decoration:none">→ Full Docker guide (docs/docker.md) ↗</a>
